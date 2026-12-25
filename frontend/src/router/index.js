@@ -13,6 +13,13 @@ const router = createRouter({
       component: AuthView,
       meta: { guestOnly: true },
     },
+
+    {
+      path: '/trajets',
+      name: 'trajets',
+      component: () => import('../views/TrajetsView.vue'),
+      meta: { requiresAuth: true },
+    },
   ],
 })
 
