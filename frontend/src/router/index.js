@@ -20,6 +20,14 @@ const router = createRouter({
       component: () => import('../views/TrajetsView.vue'),
       meta: { requiresAuth: true },
     },
+
+    {
+      path: '/trajets/:id',
+      name: 'trajet-detail',
+      component: () => import('../views/TrajetDetailView.vue'),
+      meta: { requiresAuth: true },
+    },
+
   ],
 })
 
