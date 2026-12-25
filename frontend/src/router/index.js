@@ -28,6 +28,15 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
 
+    {
+      path: '/reservations',
+      name: 'reservations',
+      component: () => import('../views/ReservationsView.vue'),
+      meta: { requiresAuth: true },
+    },
+
+    
+
   ],
 })
 
