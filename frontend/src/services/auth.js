@@ -1,0 +1,25 @@
+import api, { authStorage } from './api';
+
+export const authService = {
+  async register(payload) {
+    const { data } = await api.post('/auth/register', payload);
+    if (data.token) authStorage.setToken(data.token);
+    return data;
+  },
+  async login(payload) {
+    const { data } = await api.post('/auth/login', payload);
+    if (data.token) authStorage.setToken(data.token);
+    return data;
+  },
+  async me() {
+    const { data } = await api.get('/auth/me');
+    return data;
+  },
+  async logout() {
+    try {
+      await api.post('/auth/logout');
+    } finally {
+      authStorage.clear();
+    }
+  },
+};
