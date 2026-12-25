@@ -1,153 +1,156 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { trajetsService } from '../services/trajets'
-import { reservationsService } from '../services/reservations'
-import { useAuth } from '../composables/useAuth'
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { trajetsService } from "../services/trajets";
+import { reservationsService } from "../services/reservations";
+import { useAuth } from "../composables/useAuth";
 
-const route = useRoute()
-const router = useRouter()
-const { user } = useAuth()
+const route = useRoute();
+const router = useRouter();
+const { user } = useAuth();
 
-const trajetId = computed(() => route.params.id)
+const trajetId = computed(() => route.params.id);
 
-const trajet = ref(null)
-const positions = ref([])
-const loading = ref(false)
-const error = ref(null)
+const trajet = ref(null);
+const positions = ref([]);
+const loading = ref(false);
+const error = ref(null);
 
 // Réservation
-const nbPlaces = ref(1)
-const reserving = ref(false)
-const reservationSuccess = ref(null)
-const reservationError = ref(null)
+const nbPlaces = ref(1);
+const reserving = ref(false);
+const reservationSuccess = ref(null);
+const reservationError = ref(null);
 
 // Suivi GPS
-const gpsError = ref(null)
-const sendingPosition = ref(false)
+const gpsError = ref(null);
+const sendingPosition = ref(false);
 
-let echoChannel = null
+let echoChannel = null;
 
 const maxPlaces = computed(() => {
-  const n = Number(trajet.value?.places_disponibles ?? trajet.value?.places ?? 1)
-  return Number.isFinite(n) && n > 0 ? n : 1
-})
+  const n = Number(
+    trajet.value?.places_disponibles ?? trajet.value?.places ?? 1,
+  );
+  return Number.isFinite(n) && n > 0 ? n : 1;
+});
 
 function extractTrajet(payload) {
-  return payload?.data ?? payload?.trajet ?? payload ?? null
+  return payload?.data ?? payload?.trajet ?? payload ?? null;
 }
 
 function extractPositions(payload) {
-  if (Array.isArray(payload)) return payload
-  if (Array.isArray(payload?.data)) return payload.data
-  if (Array.isArray(payload?.positions)) return payload.positions
-  return []
+  if (Array.isArray(payload)) return payload;
+  if (Array.isArray(payload?.data)) return payload.data;
+  if (Array.isArray(payload?.positions)) return payload.positions;
+  return [];
 }
 
 async function loadTrajet() {
-  loading.value = true
-  error.value = null
+  loading.value = true;
+  error.value = null;
 
   try {
-    const payload = await trajetsService.show(trajetId.value)
-    trajet.value = extractTrajet(payload)
+    const payload = await trajetsService.show(trajetId.value);
+    trajet.value = extractTrajet(payload);
   } catch (err) {
     error.value =
-      err.response?.data?.message || 'Impossible de charger ce trajet.'
+      err.response?.data?.message || "Impossible de charger ce trajet.";
   } finally {
-    loading.value = false
+    loading.value = false;
   }
 }
 
 async function loadPositions() {
-  gpsError.value = null
+  gpsError.value = null;
   try {
-    const payload = await trajetsService.positions(trajetId.value)
-    positions.value = extractPositions(payload)
+    const payload = await trajetsService.positions(trajetId.value);
+    positions.value = extractPositions(payload);
   } catch (err) {
     gpsError.value =
-      err.response?.data?.message || 'Historique GPS indisponible.'
+      err.response?.data?.message || "Historique GPS indisponible.";
   }
 }
 
 async function handleReserve() {
-  reservationError.value = null
-  reservationSuccess.value = null
-  reserving.value = true
+  reservationError.value = null;
+  reservationSuccess.value = null;
+  reserving.value = true;
 
   try {
-    await reservationsService.create(trajetId.value, nbPlaces.value)
-    reservationSuccess.value = `Réservation enregistrée (${nbPlaces.value} place(s)).`
-    await loadTrajet()
+    await reservationsService.create(trajetId.value, nbPlaces.value);
+    reservationSuccess.value = `Réservation enregistrée (${nbPlaces.value} place(s)).`;
+    await loadTrajet();
   } catch (err) {
     reservationError.value =
-      err.response?.data?.message || 'Impossible de réserver ce trajet.'
+      err.response?.data?.message || "Impossible de réserver ce trajet.";
   } finally {
-    reserving.value = false
+    reserving.value = false;
   }
 }
 
 function subscribeEcho() {
-  const echo = window.Echo
-  if (!echo || !trajetId.value) return
+  const echo = window.Echo;
+  if (!echo || !trajetId.value) return;
 
-  echoChannel = echo.channel(`trajet.${trajetId.value}`)
-  echoChannel.listen('.position.updated', (event) => {
-    const nextPos = event?.position ?? event
+  echoChannel = echo.channel(`trajet.${trajetId.value}`);
+  echoChannel.listen(".position.updated", (event) => {
+    const nextPos = event?.position ?? event;
     if (nextPos) {
-      positions.value = [nextPos, ...positions.value].slice(0, 20)
+      positions.value = [nextPos, ...positions.value].slice(0, 20);
     }
-  })
+  });
 }
 
 function unsubscribeEcho() {
   if (window.Echo && trajetId.value) {
-    window.Echo.leave(`trajet.${trajetId.value}`)
+    window.Echo.leave(`trajet.${trajetId.value}`);
   }
-  echoChannel = null
+  echoChannel = null;
 }
 
 async function publishCurrentPosition() {
-  gpsError.value = null
+  gpsError.value = null;
 
   if (!navigator.geolocation) {
-    gpsError.value = 'La géolocalisation n’est pas supportée par ce navigateur.'
-    return
+    gpsError.value =
+      "La géolocalisation n’est pas supportée par ce navigateur.";
+    return;
   }
 
-  sendingPosition.value = true
+  sendingPosition.value = true;
   navigator.geolocation.getCurrentPosition(
     async (pos) => {
       try {
         await trajetsService.sendPosition(trajetId.value, {
           latitude: pos.coords.latitude,
           longitude: pos.coords.longitude,
-        })
-        await loadPositions()
+        });
+        await loadPositions();
       } catch (err) {
         gpsError.value =
-          err.response?.data?.message || 'Échec de l’envoi de position.'
+          err.response?.data?.message || "Échec de l’envoi de position.";
       } finally {
-        sendingPosition.value = false
+        sendingPosition.value = false;
       }
     },
     (geoErr) => {
-      gpsError.value = geoErr.message || 'Position refusée ou indisponible.'
-      sendingPosition.value = false
+      gpsError.value = geoErr.message || "Position refusée ou indisponible.";
+      sendingPosition.value = false;
     },
-    { enableHighAccuracy: true, timeout: 10000 }
-  )
+    { enableHighAccuracy: true, timeout: 10000 },
+  );
 }
 
 onMounted(async () => {
-  await loadTrajet()
-  await loadPositions()
-  subscribeEcho()
-})
+  await loadTrajet();
+  await loadPositions();
+  subscribeEcho();
+});
 
 onBeforeUnmount(() => {
-  unsubscribeEcho()
-})
+  unsubscribeEcho();
+});
 </script>
 
 <template>
@@ -162,24 +165,46 @@ onBeforeUnmount(() => {
 
       <template v-else-if="trajet">
         <header class="card detail-header">
-          <h1>{{ trajet.depart ?? trajet.origine }} → {{ trajet.destination }}</h1>
+          <h1>{{ trajet.depart_label }} → {{ trajet.arrivee_label }}</h1>
           <div class="meta-grid">
-            <span><strong>Statut :</strong> {{ trajet.statut ?? '—' }}</span>
-            <span><strong>Départ :</strong> {{ trajet.date_depart ?? trajet.depart_at ?? '—' }}</span>
+            <span><strong>Statut :</strong> {{ trajet.statut ?? "—" }}</span>
+            <span
+              ><strong>Départ :</strong>
+              {{ trajet.date_depart ?? trajet.depart_at ?? "—" }}</span
+            >
             <span>
               <strong>Places disponibles :</strong>
-              {{ trajet.places_disponibles ?? trajet.places ?? '—' }}
+              {{ trajet.places_disponibles ?? trajet.places ?? "—" }}
             </span>
-            <span v-if="trajet.prix !== undefined">
-              <strong>Tarif :</strong> {{ trajet.prix }} FCFA
+            <span v-if="trajet.prix_place !== undefined">
+              <strong>Tarif :</strong> {{ trajet.prix_place }} FCFA
             </span>
           </div>
+
+          <p
+            v-if="trajet.conducteur || trajet.vehicule"
+            class="muted"
+            style="margin-top: 0.75rem"
+          >
+            <span v-if="trajet.conducteur"
+              >Conducteur : {{ trajet.conducteur.name }}</span
+            >
+            <span v-if="trajet.vehicule">
+              — {{ trajet.vehicule.marque }} {{ trajet.vehicule.modele }} ({{
+                trajet.vehicule.immatriculation
+              }})
+            </span>
+          </p>
         </header>
 
         <section v-if="user" class="card">
           <h2>Réserver une place</h2>
-          <p v-if="reservationError" class="alert-error" role="alert">{{ reservationError }}</p>
-          <p v-if="reservationSuccess" class="alert-success">{{ reservationSuccess }}</p>
+          <p v-if="reservationError" class="alert-error" role="alert">
+            {{ reservationError }}
+          </p>
+          <p v-if="reservationSuccess" class="alert-success">
+            {{ reservationSuccess }}
+          </p>
 
           <form class="reserve-form" @submit.prevent="handleReserve">
             <label class="field">
@@ -192,8 +217,12 @@ onBeforeUnmount(() => {
                 required
               />
             </label>
-            <button type="submit" class="primary-btn" :disabled="reserving || maxPlaces < 1">
-              {{ reserving ? 'Réservation...' : 'Réserver' }}
+            <button
+              type="submit"
+              class="primary-btn"
+              :disabled="reserving || maxPlaces < 1"
+            >
+              {{ reserving ? "Réservation..." : "Réserver" }}
             </button>
           </form>
         </section>
@@ -213,17 +242,21 @@ onBeforeUnmount(() => {
               :disabled="sendingPosition"
               @click="publishCurrentPosition"
             >
-              {{ sendingPosition ? 'Envoi...' : 'Publier ma position' }}
+              {{ sendingPosition ? "Envoi..." : "Publier ma position" }}
             </button>
           </div>
 
           <ul v-if="positions.length" class="positions-list">
             <li v-for="(pos, idx) in positions" :key="pos.id ?? idx">
               lat: {{ pos.latitude }}, lng: {{ pos.longitude }}
-              <span v-if="pos.created_at" class="muted"> ({{ pos.created_at }})</span>
+              <span v-if="pos.created_at" class="muted">
+                ({{ pos.created_at }})</span
+              >
             </li>
           </ul>
-          <p v-else class="muted">Aucune position enregistrée pour ce trajet.</p>
+          <p v-else class="muted">
+            Aucune position enregistrée pour ce trajet.
+          </p>
         </section>
       </template>
     </div>
