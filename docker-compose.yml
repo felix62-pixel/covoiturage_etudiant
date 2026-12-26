@@ -98,6 +98,21 @@ services:
     networks:
       - covoit_net
 
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: covoit_phpmyadmin
+    restart: unless-stopped
+    depends_on:
+      - db
+    environment:
+      PMA_HOST: db
+      PMA_PORT: 3306
+      UPLOAD_LIMIT: 64M
+    ports:
+      - "8082:80"
+    networks:
+      - covoit_net
+
 volumes:
   db_data:
 
