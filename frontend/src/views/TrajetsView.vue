@@ -66,41 +66,43 @@ onMounted(fetchTrajets);
 </script>
 
 <template>
-  <section class="trajets-page">
-    <div class="trajets-container">
+  <section class="page-shell">
+    <div class="page-container">
       <header class="trajets-header">
         <div>
           <h1>Trajets disponibles</h1>
           <p v-if="user" class="muted">Connecté en tant que {{ user.name }}</p>
         </div>
         <div class="header-actions">
-          <router-link to="/reservations" class="nav-link">
+          <router-link to="/reservations" class="btn-secondary">
             Mes réservations
           </router-link>
-          <button type="button" class="secondary-btn" @click="handleLogout">
+          <button type="button" class="btn-secondary" @click="handleLogout">
             Déconnexion
           </button>
         </div>
       </header>
 
-      <form class="filters-bar" @submit.prevent="fetchTrajets">
+      <form class="card filters-bar" @submit.prevent="fetchTrajets">
         <input
           v-model.trim="filters.depart"
+          class="input"
           type="text"
           placeholder="Départ (ex. Campus Abomey-Calavi)"
         />
         <input
           v-model.trim="filters.destination"
+          class="input"
           type="text"
           placeholder="Destination (ex. Porto-Novo)"
         />
-        <input v-model="filters.date" type="date" />
-        <button type="submit" class="primary-btn" :disabled="loading">
+        <input v-model="filters.date" class="input" type="date" />
+        <button type="submit" class="btn-primary" :disabled="loading">
           Rechercher
         </button>
         <button
           type="button"
-          class="secondary-btn"
+          class="btn-secondary"
           @click="resetFilters"
           :disabled="loading"
         >
@@ -110,27 +112,29 @@ onMounted(fetchTrajets);
 
       <p v-if="error" class="alert-error" role="alert">{{ error }}</p>
       <p v-else-if="loading" class="muted">Chargement des trajets...</p>
-      <p v-else-if="trajets.length === 0" class="muted">
+      <div v-else-if="trajets.length === 0" class="card muted">
         Aucun trajet ne correspond à ta recherche.
-      </p>
+      </div>
 
       <ul v-else class="trajets-list">
-        <li v-for="trajet in trajets" :key="trajet.id" class="trajet-card">
+        <li v-for="trajet in trajets" :key="trajet.id" class="card trajet-card">
           <div class="trajet-main">
-            <strong>
+            <strong class="route-title">
               {{ trajet.depart_label }} → {{ trajet.arrivee_label }}
             </strong>
-            <span class="muted">{{ trajet.date_depart }}</span>
+            <span class="muted mono date-text">{{ trajet.date_depart }}</span>
           </div>
 
           <div class="trajet-meta">
-            <span>Places : {{ trajet.places_disponibles }}</span>
-            <span v-if="trajet.prix_place !== undefined">
-              <strong>Tarif :</strong> {{ trajet.prix_place }} FCFA
+            <span class="badge">
+              {{ trajet.places_disponibles }} place(s)
+            </span>
+            <span v-if="trajet.prix_place !== undefined" class="price mono">
+              {{ trajet.prix_place }} FCFA
             </span>
             <button
               type="button"
-              class="primary-btn"
+              class="btn-primary"
               @click="openDetail(trajet)"
             >
               Voir le détail
@@ -143,22 +147,6 @@ onMounted(fetchTrajets);
 </template>
 
 <style scoped>
-.trajets-page {
-  min-height: 100vh;
-  width: 100%;
-  padding: 2rem 1.5rem;
-  background: #0f172a;
-  color: #f8fafc;
-}
-
-.trajets-container {
-  max-width: 960px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-}
-
 .trajets-header {
   display: flex;
   flex-wrap: wrap;
@@ -168,8 +156,7 @@ onMounted(fetchTrajets);
 }
 
 .trajets-header h1 {
-  margin: 0;
-  font-size: 1.6rem;
+  font-size: 2rem;
 }
 
 .header-actions {
@@ -179,22 +166,10 @@ onMounted(fetchTrajets);
 }
 
 .filters-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.65rem;
-  padding: 1rem;
-  border-radius: 12px;
-  background: #1e293b;
-  border: 1px solid #334155;
-}
-
-.filters-bar input {
-  flex: 1 1 180px;
-  padding: 0.6rem 0.75rem;
-  border-radius: 8px;
-  border: 1px solid #475569;
-  background: #0f172a;
-  color: #f8fafc;
+  display: grid;
+  grid-template-columns: 1fr 1fr 170px auto auto;
+  gap: 0.75rem;
+  align-items: center;
 }
 
 .trajets-list {
@@ -203,7 +178,7 @@ onMounted(fetchTrajets);
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
+  gap: 0.9rem;
 }
 
 .trajet-card {
@@ -212,16 +187,27 @@ onMounted(fetchTrajets);
   justify-content: space-between;
   align-items: center;
   gap: 1rem;
-  padding: 1.25rem;
-  border-radius: 12px;
-  background: #1e293b;
-  border: 1px solid #334155;
+  transition: border-color var(--transition), transform var(--transition);
+}
+
+.trajet-card:hover {
+  border-color: var(--primary);
+  transform: translateY(-1px);
 }
 
 .trajet-main {
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
+  gap: 0.35rem;
+}
+
+.route-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.date-text {
+  font-size: 0.85rem;
 }
 
 .trajet-meta {
@@ -231,45 +217,15 @@ onMounted(fetchTrajets);
   gap: 1rem;
 }
 
-.primary-btn,
-.secondary-btn,
-.nav-link {
-  padding: 0.55rem 0.95rem;
-  border-radius: 8px;
+.price {
   font-weight: 600;
-  text-decoration: none;
-  cursor: pointer;
+  font-size: 0.95rem;
+  color: var(--text);
 }
 
-.primary-btn {
-  border: none;
-  background: #2563eb;
-  color: #fff;
-}
-
-.primary-btn:disabled,
-.secondary-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.secondary-btn,
-.nav-link {
-  border: 1px solid #475569;
-  background: transparent;
-  color: #e2e8f0;
-}
-
-.alert-error {
-  padding: 0.7rem 0.85rem;
-  border-radius: 8px;
-  background: rgba(239, 68, 68, 0.16);
-  border: 1px solid #ef4444;
-  color: #fecaca;
-}
-
-.muted {
-  color: #94a3b8;
-  margin: 0.2rem 0 0;
+@media (max-width: 820px) {
+  .filters-bar {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

@@ -142,9 +142,10 @@ onMounted(fetchReservations);
 .reservations-page {
   min-height: 100vh;
   width: 100%;
-  padding: 2rem 1.5rem;
-  background: #0f172a;
-  color: #f8fafc;
+  padding: 2.5rem 1.5rem;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-dm-sans);
 }
 
 .reservations-container {
@@ -152,7 +153,7 @@ onMounted(fetchReservations);
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 1.5rem;
 }
 
 .page-header {
@@ -165,7 +166,10 @@ onMounted(fetchReservations);
 
 .page-header h1 {
   margin: 0;
-  font-size: 1.5rem;
+  font-family: var(--font-playfair);
+  font-size: 2rem;
+  letter-spacing: -0.025em;
+  color: var(--text);
 }
 
 .header-actions {
@@ -177,28 +181,46 @@ onMounted(fetchReservations);
 .nav-link,
 .secondary-btn,
 .danger-btn {
-  padding: 0.55rem 0.95rem;
-  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.6rem 1.05rem;
+  border-radius: var(--radius-lg);
+  font-family: var(--font-dm-sans);
+  font-size: 0.875rem;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
+  transition: all var(--transition);
 }
 
 .nav-link,
 .secondary-btn {
-  border: 1px solid #475569;
-  background: transparent;
-  color: #e2e8f0;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.nav-link:hover,
+.secondary-btn:hover {
+  border-color: var(--primary);
+  background: var(--primary-light);
 }
 
 .danger-btn {
-  border: 1px solid #ef4444;
-  background: rgba(239, 68, 68, 0.16);
-  color: #fecaca;
+  border: 1px solid var(--danger-border);
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.danger-btn:hover:not(:disabled) {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
 }
 
 .danger-btn:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 
@@ -208,14 +230,15 @@ onMounted(fetchReservations);
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
+  gap: 0.9rem;
 }
 
 .card {
-  padding: 1.25rem;
-  border-radius: 12px;
-  background: #1e293b;
-  border: 1px solid #334155;
+  padding: 1.35rem 1.5rem;
+  border-radius: var(--radius-2xl);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 4px 16px rgba(17, 24, 39, 0.03);
 }
 
 .resa-card {
@@ -224,29 +247,58 @@ onMounted(fetchReservations);
   justify-content: space-between;
   align-items: center;
   gap: 1rem;
+  transition: border-color var(--transition), transform var(--transition);
+}
+
+.resa-card:hover {
+  border-color: var(--primary);
+  transform: translateY(-1px);
+}
+
+.resa-main > strong {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text);
 }
 
 .resa-meta {
   display: flex;
-  gap: 1rem;
-  margin-top: 0.35rem;
-  color: #cbd5e1;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin-top: 0.4rem;
+  font-family: var(--font-dm-mono);
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.resa-meta strong {
+  color: var(--primary-dark);
+  background: var(--primary-light);
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-family: var(--font-dm-sans);
+  font-size: 0.78rem;
+  font-weight: 600;
 }
 
 .resa-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.6rem;
 }
 
 .alert-error {
-  padding: 0.7rem 0.85rem;
-  border-radius: 8px;
-  background: rgba(239, 68, 68, 0.16);
-  border: 1px solid #ef4444;
-  color: #fecaca;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-lg);
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  color: var(--danger);
+  font-size: 0.875rem;
+  font-weight: 500;
 }
 
 .muted {
-  color: #94a3b8;
+  color: var(--muted);
+  margin: 0;
 }
 </style>
